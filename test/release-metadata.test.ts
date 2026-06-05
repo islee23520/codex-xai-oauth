@@ -5,7 +5,7 @@ import { PACKAGE_VERSION } from "../src/version.js";
 import { record } from "./helpers.js";
 
 describe("release metadata", () => {
-  test("Given package metadata When release version is read Then npm and plugin versions are 0.2.1", () => {
+  test("Given package metadata When release version is read Then npm and plugin versions are 0.2.2", () => {
     const packageJson = record(
       JSON.parse(readFileSync("package.json", "utf8")),
     );
@@ -18,11 +18,11 @@ describe("release metadata", () => {
       JSON.parse(readFileSync(".codex-plugin/plugin.json", "utf8")),
     );
 
-    equal(packageJson["version"], "0.2.1");
-    equal(packageLock["version"], "0.2.1");
-    equal(lockRoot["version"], "0.2.1");
-    equal(plugin["version"], "0.2.1");
-    equal(PACKAGE_VERSION, "0.2.1");
+    equal(packageJson["version"], "0.2.2");
+    equal(packageLock["version"], "0.2.2");
+    equal(lockRoot["version"], "0.2.2");
+    equal(plugin["version"], "0.2.2");
+    equal(PACKAGE_VERSION, "0.2.2");
   });
 
   test("Given plugin metadata When read Then image guidance mentions artifacts and proxy options", () => {
@@ -97,10 +97,10 @@ describe("release metadata", () => {
 
     deepStrictEqual(
       [
-        "## 0.2.1",
-        "xai_status",
-        "xai_image_generate",
-        "xai_video_generate",
+        "## 0.2.2",
+        "~/.grok/auth.json",
+        "shared xAI OIDC",
+        "legacy fallback",
       ].map((text) => releaseNotes.includes(text)),
       [true, true, true, true],
     );
