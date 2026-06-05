@@ -1,6 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { isRecord } from "./guards.js";
 import { xaiRequest } from "./http.js";
+import {
+  artifactImageGenerationResult,
+  type ImageArtifactGenerationResult,
+} from "./image-artifacts.js";
 
 export async function xaiImageGenerate(args: {
   readonly model?: string;
@@ -28,6 +32,21 @@ export async function xaiImageGenerate(args: {
   });
   const parsed: unknown = await response.json();
   return isRecord(parsed) ? parsed : {};
+}
+
+export async function xaiImageGenerateWithArtifacts(args: {
+  readonly artifactDir: string;
+  readonly model?: string;
+  readonly n?: number;
+  readonly prompt: string;
+  readonly resolution?: "1k" | "2k";
+  readonly response_format?: "url" | "b64_json";
+  readonly size?: string;
+}): Promise<ImageArtifactGenerationResult> {
+  const result = await xaiImageGenerate(args);
+  return artifactImageGenerationResult(result, {
+    artifactDir: args.artifactDir,
+  });
 }
 
 export async function xaiTts(args: {

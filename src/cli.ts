@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import { spawn } from "node:child_process";
-import { Command } from "commander";
+import { Command, InvalidArgumentError, Option } from "commander";
 import { printDoctor, runDoctor } from "./codex/doctor.js";
 import { setupCodexPlugin } from "./codex/setup.js";
 import { startOpenAiCompatServer } from "./openai-compat/server.js";
@@ -11,6 +11,8 @@ import {
   beginDeviceOAuth,
   beginOAuth,
   credentialStatus,
+  xaiImageGenerate,
+  xaiImageGenerateWithArtifacts,
 } from "./xai/index.js";
 
 function openBrowser(url: string): void {
@@ -18,6 +20,14 @@ function openBrowser(url: string): void {
   const child = spawn(command, [url], { detached: true, stdio: "ignore" });
   child.on("error", () => undefined);
   child.unref();
+}
+
+function parseImageCount(value: string): number {
+  const parsed = Number(value);
+  if (!Number.isInteger(parsed) || parsed < 1 || parsed > 10) {
+    throw new InvalidArgumentError("expected an integer from 1 to 10");
+  }
+  return parsed;
 }
 
 const program = new Command()
@@ -68,6 +78,48 @@ program
       process.exitCode = 1;
     }
   });
+
+program
+  .command("image")
+  .description("Generate an image through xAI /images/generations")
+  .requiredOption("--prompt <prompt>", "image prompt")
+  .option("--model <model>", "image model", "grok-imagine-image")
+  .option("--n <count>", "number of images to generate", parseImageCount, 1)
+  .addOption(new Option("--resolution <resolution>").choices(["1k", "2k"]))
+  .addOption(
+    new Option("--response-format <format>").choices(["url", "b64_json"]),
+  )
+  .option("--size <size>", "provider-specific image size")
+  .option("--artifact-dir <dir>", "save returned images into this directory")
+  .action(
+    async (options: {
+      readonly artifactDir?: string;
+      readonly model: string;
+      readonly n: number;
+      readonly prompt: string;
+      readonly resolution?: "1k" | "2k";
+      readonly responseFormat?: "url" | "b64_json";
+      readonly size?: string;
+    }) => {
+      const args = {
+        prompt: options.prompt,
+        model: options.model,
+        n: options.n,
+        ...(options.resolution ? { resolution: options.resolution } : {}),
+        ...(options.responseFormat
+          ? { response_format: options.responseFormat }
+          : {}),
+        ...(options.size ? { size: options.size } : {}),
+      };
+      const result = options.artifactDir
+        ? await xaiImageGenerateWithArtifacts({
+            ...args,
+            artifactDir: options.artifactDir,
+          })
+        : await xaiImageGenerate(args);
+      console.log(JSON.stringify(result, null, 2));
+    },
+  );
 
 program
   .command("login")

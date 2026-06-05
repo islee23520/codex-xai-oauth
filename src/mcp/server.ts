@@ -7,6 +7,7 @@ import {
   credentialStatus,
   grokAuthPath,
   xaiImageGenerate,
+  xaiImageGenerateWithArtifacts,
   xaiResponses,
   xaiTts,
   xaiVideoGenerate,
@@ -127,19 +128,35 @@ function registerMediaTools(server: McpServer): void {
         resolution: z.enum(["1k", "2k"]).optional(),
         response_format: z.enum(["url", "b64_json"]).optional(),
         size: z.string().optional(),
+        artifact_dir: z.string().optional(),
       }),
     },
-    async ({ prompt, model, n, resolution, response_format, size }) =>
-      textJson(
-        await xaiImageGenerate({
-          prompt,
-          ...(model ? { model } : {}),
-          ...(n ? { n } : {}),
-          ...(resolution ? { resolution } : {}),
-          ...(response_format ? { response_format } : {}),
-          ...(size ? { size } : {}),
-        }),
-      ),
+    async ({
+      prompt,
+      model,
+      n,
+      resolution,
+      response_format,
+      size,
+      artifact_dir,
+    }) => {
+      const args = {
+        prompt,
+        ...(model ? { model } : {}),
+        ...(n ? { n } : {}),
+        ...(resolution ? { resolution } : {}),
+        ...(response_format ? { response_format } : {}),
+        ...(size ? { size } : {}),
+      };
+      return textJson(
+        artifact_dir
+          ? await xaiImageGenerateWithArtifacts({
+              ...args,
+              artifactDir: artifact_dir,
+            })
+          : await xaiImageGenerate(args),
+      );
+    },
   );
 
   server.registerTool(
