@@ -1,7 +1,12 @@
 import { deepStrictEqual, equal } from "node:assert";
-import { readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, test } from "node:test";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { createXaiMcpServer } from "../src/mcp/server.js";
+import { cleanupEnv, record, useTempAuthFile } from "./helpers.js";
 
 describe("Codex xAI MCP server", () => {
   test("Given the server When tools are listed Then image generation is exposed", () => {
@@ -34,5 +39,66 @@ describe("Codex xAI MCP server", () => {
     equal(server?.command, "node");
     deepStrictEqual(server?.args, ["./dist/mcp/server.js"]);
     equal(server?.cwd, ".");
+  });
+
+  test("Given image generation artifacts When MCP tool runs Then metadata includes local artifact paths", async () => {
+    useTempAuthFile();
+    process.env["XAI_API_KEY"] = "xai-secret";
+    const artifactDir = mkdtempSync(join(tmpdir(), "codex-xai-mcp-artifacts-"));
+    const [clientTransport, serverTransport] =
+      InMemoryTransport.createLinkedPair();
+    const client = new Client({ name: "test-client", version: "0.0.0" });
+    const { server } = createXaiMcpServer();
+    globalThis.fetch = async () =>
+      new Response(
+        JSON.stringify({
+          data: [
+            {
+              b64_json: Buffer.from("mcp-image").toString("base64"),
+              mime_type: "image/png",
+            },
+          ],
+        }),
+        { headers: { "content-type": "application/json" } },
+      );
+
+    try {
+      await Promise.all([
+        client.connect(clientTransport),
+        server.connect(serverTransport),
+      ]);
+      const result = await client.callTool({
+        name: "xai_image_generate",
+        arguments: {
+          prompt: "mcp artifact test",
+          response_format: "b64_json",
+          artifact_dir: artifactDir,
+        },
+      });
+      const content = result.content;
+      if (!Array.isArray(content)) {
+        throw new Error("expected MCP content array");
+      }
+      const firstContent = record(content[0]);
+      const text = firstContent["text"];
+      if (typeof text !== "string") {
+        throw new Error("expected text content");
+      }
+      const parsed = record(JSON.parse(text));
+      const artifacts = parsed["artifacts"];
+      if (!Array.isArray(artifacts)) {
+        throw new Error("expected artifacts");
+      }
+      const artifact = record(artifacts[0]);
+
+      equal(artifact["status"], "saved");
+      equal(readFileSync(String(artifact["path"]), "utf8"), "mcp-image");
+      equal(existsSync(String(artifact["path"])), true);
+    } finally {
+      await client.close();
+      await server.close();
+      rmSync(artifactDir, { force: true, recursive: true });
+      cleanupEnv();
+    }
   });
 });

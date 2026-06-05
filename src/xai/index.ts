@@ -5,7 +5,12 @@ export {
   pollDeviceToken,
   requestDeviceCode,
 } from "./device-oauth.js";
-export { xaiImageGenerate, xaiTts, xaiVideoGenerate } from "./media.js";
+export {
+  xaiImageGenerate,
+  xaiImageGenerateWithArtifacts,
+  xaiTts,
+  xaiVideoGenerate,
+} from "./media.js";
 export {
   buildAuthorizeUrl,
   discoverXaiOAuth,
