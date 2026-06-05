@@ -1,4 +1,5 @@
 import { createServer, type IncomingMessage, type Server } from "node:http";
+import { type ZodIssue, z } from "zod";
 import { OPENAI_COMPAT_HOST, OPENAI_COMPAT_PORT } from "../xai/constants.js";
 import { isRecord } from "../xai/guards.js";
 import {
@@ -8,6 +9,14 @@ import {
 } from "../xai/index.js";
 
 const MODELS = ["grok-4.3", "grok-imagine-image"] as const;
+const IMAGE_GENERATION_REQUEST = z.object({
+  model: z.string().optional(),
+  prompt: z.string(),
+  n: z.number().int().min(1).max(10).optional(),
+  size: z.string().optional(),
+  resolution: z.enum(["1k", "2k"]).optional(),
+  response_format: z.enum(["url", "b64_json"]).optional(),
+});
 
 export type CompatServer = {
   readonly baseUrl: string;
@@ -40,6 +49,33 @@ function modelsResponse(): Response {
   });
 }
 
+function imageGenerationErrorMessage(issues: readonly ZodIssue[]): string {
+  return issues.map(imageGenerationIssueMessage).join("; ");
+}
+
+function imageGenerationIssueMessage(issue: ZodIssue): string {
+  const field = issue.path[0];
+  if (field === "n") {
+    return "n must be an integer from 1 to 10";
+  }
+  if (field === "resolution") {
+    return "resolution must be one of: 1k, 2k";
+  }
+  if (field === "response_format") {
+    return "response_format must be one of: url, b64_json";
+  }
+  if (field === "prompt") {
+    return "prompt must be a string";
+  }
+  if (field === "model") {
+    return "model must be a string";
+  }
+  if (field === "size") {
+    return "size must be a string";
+  }
+  return issue.message;
+}
+
 async function handleOpenAiRequest(
   path: string,
   body: unknown,
@@ -68,17 +104,26 @@ async function handleOpenAiRequest(
     );
   }
   if (path === "/v1/images/generations" || path === "/images/generations") {
-    const prompt = body["prompt"];
-    if (typeof prompt !== "string") {
+    const parsed = IMAGE_GENERATION_REQUEST.safeParse(body);
+    if (!parsed.success) {
       return jsonResponse(400, {
-        error: { message: "prompt must be a string" },
+        error: { message: imageGenerationErrorMessage(parsed.error.issues) },
       });
     }
+    const request = parsed.data;
     return jsonResponse(
       200,
       await xaiImageGenerate({
-        prompt,
-        ...(typeof body["model"] === "string" ? { model: body["model"] } : {}),
+        prompt: request.prompt,
+        ...(request.model !== undefined ? { model: request.model } : {}),
+        ...(request.n !== undefined ? { n: request.n } : {}),
+        ...(request.size !== undefined ? { size: request.size } : {}),
+        ...(request.resolution !== undefined
+          ? { resolution: request.resolution }
+          : {}),
+        ...(request.response_format !== undefined
+          ? { response_format: request.response_format }
+          : {}),
       }),
     );
   }
