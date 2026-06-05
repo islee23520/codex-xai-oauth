@@ -13,7 +13,7 @@ Codex plugin that exposes xAI/Grok tools through a local stdio MCP server. It is
 - `xai_tts`
 - `xai_video_generate`
 
-`xai_image_generate` calls xAI `/images/generations`. Default model is `grok-imagine-image`, default response format is `url`, and `resolution` supports `1k` or `2k`.
+`xai_image_generate` calls xAI `/images/generations`. Default model is `grok-imagine-image`, default response format is `url`, and `resolution` supports `1k` or `2k`. Pass `artifact_dir` to save returned URL or `b64_json` images locally and include artifact metadata in the tool result.
 
 ## Unofficial / Use At Your Own Risk
 
@@ -81,6 +81,18 @@ Status:
 npx codex-xai-oauth status
 ```
 
+Generate an image directly from the NPX CLI:
+
+```bash
+npx codex-xai-oauth image --prompt "minimal blue dot icon" --resolution 2k
+```
+
+Save generated image payloads to local artifacts:
+
+```bash
+npx codex-xai-oauth image --prompt "minimal blue dot icon" --response-format b64_json --artifact-dir .codex-xai-artifacts
+```
+
 OAuth credentials are stored at:
 
 ```text
@@ -120,6 +132,8 @@ The proxy exposes:
 - `/v1/chat/completions`
 - `/v1/responses`
 - `/v1/images/generations`
+
+`/v1/images/generations` and `/images/generations` forward `prompt`, `model`, `n`, `size`, `resolution`, and `response_format`. Invalid `n`, `resolution`, or `response_format` values return a 400 response before any upstream xAI call.
 
 ## Codex Plugin Surface
 

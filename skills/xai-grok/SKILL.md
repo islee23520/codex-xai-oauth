@@ -14,7 +14,7 @@ Use the bundled MCP tools when the user asks for xAI, Grok, Grok Imagine, xAI im
 - `xai_generate_text`: generate text with Grok through xAI Responses.
 - `xai_web_search`: answer with xAI server-side web search.
 - `xai_x_search`: answer with xAI server-side X search. Do not pass both allowed and excluded handles.
-- `xai_image_generate`: generate images with xAI `/images/generations`.
+- `xai_image_generate`: generate images with xAI `/images/generations`. Pass `artifact_dir` when the user wants local files; URL and `b64_json` images are saved there and returned in `artifacts`.
 - `xai_tts`: generate speech audio.
 - `xai_video_generate`: generate video.
 
@@ -47,3 +47,18 @@ To check status:
 ```bash
 codex-xai-oauth status
 ```
+
+## Image Generation
+
+Use `xai_image_generate` when the user asks to generate an image, Grok Imagine image, or xAI image. Defaults are `model: grok-imagine-image`, `response_format: url`, and `n: 1`.
+
+Supported image options:
+
+- `prompt`: required image prompt.
+- `n`: number of images.
+- `resolution`: `1k` or `2k`.
+- `response_format`: `url` or `b64_json`.
+- `size`: provider-specific size string.
+- `artifact_dir`: local directory for saved image artifacts.
+
+When `artifact_dir` is provided, return both the upstream JSON and the `artifacts` metadata. Each saved artifact includes a local `path`, `mime_type`, `source`, and `status`. If a remote URL cannot be downloaded, preserve the upstream `url` with `status: remote` instead of hiding it.

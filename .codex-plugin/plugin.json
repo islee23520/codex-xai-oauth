@@ -1,6 +1,6 @@
 {
   "name": "codex-xai-oauth",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Use xAI/Grok OAuth or API-key credentials from Codex through local MCP tools.",
   "author": {
     "name": "ilseoblee"
@@ -13,15 +13,16 @@
   "mcpServers": "./.mcp.json",
   "interface": {
     "displayName": "xAI Grok OAuth",
-    "shortDescription": "Generate with Grok, including images, from Codex.",
-    "longDescription": "Adds local Codex MCP tools for xAI/Grok text, web search, X search, image generation, TTS, video generation, and credential status using OAuth or XAI_API_KEY.",
+    "shortDescription": "Generate with Grok, including artifact-backed images, from Codex.",
+    "longDescription": "Adds local Codex MCP tools for xAI/Grok text, web search, X search, artifact-backed image generation, TTS, video generation, and credential status using OAuth or XAI_API_KEY.",
     "developerName": "ilseoblee",
     "category": "Productivity",
     "capabilities": ["MCP", "Local tools", "Image generation"],
     "defaultPrompt": [
-      "Generate an image with xAI.",
+      "Use xai_image_generate with artifact_dir to generate an image and save local artifacts.",
       "Check my xAI credential status.",
-      "Search the web with Grok."
+      "Search the web with Grok.",
+      "Call the OpenAI-compatible /v1/images/generations proxy with n, resolution, size, and response_format."
     ],
     "brandColor": "#111111"
   }
