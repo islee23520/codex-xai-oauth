@@ -67,4 +67,76 @@ describe("OpenAI-compatible proxy", () => {
       await compat.close();
     }
   });
+
+  test("Given image options When proxied Then all supported fields reach xAI", async () => {
+    useTempAuthFile();
+    writeStoredAuth(authFixture());
+    let upstreamBody: Record<string, unknown> | undefined;
+    globalThis.fetch = async (url) => {
+      if (url instanceof Request) {
+        upstreamBody = record(await url.json());
+      }
+      return new Response(JSON.stringify({ data: [{ url: "image-url" }] }), {
+        headers: { "content-type": "application/json" },
+      });
+    };
+    const compat = await startOpenAiCompatServer({ port: 0 });
+    try {
+      const response = await postJson(
+        `http://127.0.0.1:${compat.port}/images/generations`,
+        {
+          model: "grok-imagine-image",
+          prompt: "a proxy option test",
+          n: 2,
+          size: "1024x1024",
+          resolution: "2k",
+          response_format: "b64_json",
+        },
+      );
+
+      strictEqual(response.status, 200);
+      deepStrictEqual(upstreamBody, {
+        model: "grok-imagine-image",
+        prompt: "a proxy option test",
+        n: 2,
+        response_format: "b64_json",
+        resolution: "2k",
+        size: "1024x1024",
+      });
+    } finally {
+      await compat.close();
+    }
+  });
+
+  test("Given invalid image options When proxied Then request is rejected before upstream", async () => {
+    useTempAuthFile();
+    writeStoredAuth(authFixture());
+    let upstreamCallCount = 0;
+    globalThis.fetch = async () => {
+      upstreamCallCount += 1;
+      return new Response(JSON.stringify({ data: [] }), {
+        headers: { "content-type": "application/json" },
+      });
+    };
+    const compat = await startOpenAiCompatServer({ port: 0 });
+    try {
+      const response = await postJson(`${compat.baseUrl}/images/generations`, {
+        prompt: "invalid options",
+        n: 11,
+        resolution: "4k",
+        response_format: "json",
+      });
+      const json = record(response.json);
+      const error = record(json["error"]);
+
+      strictEqual(response.status, 400);
+      strictEqual(upstreamCallCount, 0);
+      strictEqual(
+        error["message"],
+        "n must be an integer from 1 to 10; resolution must be one of: 1k, 2k; response_format must be one of: url, b64_json",
+      );
+    } finally {
+      await compat.close();
+    }
+  });
 });
