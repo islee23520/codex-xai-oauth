@@ -29,6 +29,8 @@ npm run build
 python3 /Users/ilseoblee/.codex/skills/.system/plugin-creator/scripts/validate_plugin.py .
 ```
 
+Release notes are tracked in [RELEASE_NOTES.md](RELEASE_NOTES.md).
+
 ## Install / Doctor
 
 From a checkout:
@@ -140,6 +142,50 @@ The proxy exposes:
 - `.codex-plugin/plugin.json` declares the plugin metadata, skill bundle, and MCP config.
 - `.mcp.json` starts the stdio MCP server from `dist/mcp/server.js`.
 - `skills/xai-grok/SKILL.md` tells Codex when to use the tools and how to avoid leaking secrets.
+
+## Built-In Skills
+
+The plugin bundles a general skill plus one dedicated skill for each MCP tool listed in What Works:
+
+- `xai-grok`: umbrella skill for plugin overview, setup orientation, or multi-tool requests when no dedicated `xai_*` skill is a better fit.
+- `xai_status`: dedicated trigger for `xai_status`.
+- `xai_login_instructions`: dedicated trigger for `xai_login_instructions`.
+- `xai_generate_text`: dedicated trigger for `xai_generate_text`.
+- `xai_web_search`: dedicated trigger for `xai_web_search`.
+- `xai_x_search`: dedicated trigger for `xai_x_search`.
+- `xai_image_generate`: dedicated trigger for `xai_image_generate`.
+- `xai_tts`: dedicated trigger for `xai_tts`.
+- `xai_video_generate`: dedicated trigger for `xai_video_generate`.
+
+The dedicated `xai_image_generate` skill lets Codex route natural-language image requests to `xai_image_generate`.
+
+MCP tool arguments:
+
+```json
+{
+  "prompt": "tiny minimalist blue dot icon on white background",
+  "resolution": "2k",
+  "artifact_dir": ".codex-xai-artifacts"
+}
+```
+
+Equivalent CLI:
+
+```bash
+npx codex-xai-oauth image \
+  --prompt "tiny minimalist blue dot icon on white background" \
+  --resolution 2k \
+  --artifact-dir .codex-xai-artifacts
+```
+
+For base64 image payloads saved locally:
+
+```bash
+npx codex-xai-oauth image \
+  --prompt "a cinematic robot reading a book" \
+  --response-format b64_json \
+  --artifact-dir .codex-xai-artifacts
+```
 
 Build before installing or using the MCP server:
 

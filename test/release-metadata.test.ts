@@ -5,7 +5,7 @@ import { PACKAGE_VERSION } from "../src/version.js";
 import { record } from "./helpers.js";
 
 describe("release metadata", () => {
-  test("Given package metadata When release version is read Then npm and plugin versions are 0.2.0", () => {
+  test("Given package metadata When release version is read Then npm and plugin versions are 0.2.1", () => {
     const packageJson = record(
       JSON.parse(readFileSync("package.json", "utf8")),
     );
@@ -18,10 +18,11 @@ describe("release metadata", () => {
       JSON.parse(readFileSync(".codex-plugin/plugin.json", "utf8")),
     );
 
-    equal(packageJson["version"], "0.2.0");
-    equal(lockRoot["version"], "0.2.0");
-    equal(plugin["version"], "0.2.0");
-    equal(PACKAGE_VERSION, "0.2.0");
+    equal(packageJson["version"], "0.2.1");
+    equal(packageLock["version"], "0.2.1");
+    equal(lockRoot["version"], "0.2.1");
+    equal(plugin["version"], "0.2.1");
+    equal(PACKAGE_VERSION, "0.2.1");
   });
 
   test("Given plugin metadata When read Then image guidance mentions artifacts and proxy options", () => {
@@ -56,5 +57,53 @@ describe("release metadata", () => {
       ),
       [true, true, true, true],
     );
+  });
+
+  test("Given README tool claims When skills are bundled Then every xai tool has a dedicated skill", () => {
+    const readme = readFileSync("README.md", "utf8");
+    const toolNames = readme
+      .split("\n")
+      .filter((line) => line.startsWith("- `xai_"))
+      .map((line) => line.slice(3, line.indexOf("`", 3)));
+    const skillNames = new Set(
+      [
+        "skills/xai-status/SKILL.md",
+        "skills/xai-login-instructions/SKILL.md",
+        "skills/xai-generate-text/SKILL.md",
+        "skills/xai-web-search/SKILL.md",
+        "skills/xai-x-search/SKILL.md",
+        "skills/xai-image-generate/SKILL.md",
+        "skills/xai-tts/SKILL.md",
+        "skills/xai-video-generate/SKILL.md",
+      ].map((path) => {
+        const skill = readFileSync(path, "utf8");
+        const match = /^name: (.+)$/m.exec(skill);
+        if (!match) {
+          throw new Error(`missing skill name in ${path}`);
+        }
+        return match[1];
+      }),
+    );
+
+    deepStrictEqual(
+      toolNames.map((toolName) => skillNames.has(toolName)),
+      toolNames.map(() => true),
+    );
+  });
+
+  test("Given release notes When next release is prepared Then skill registration changes are documented", () => {
+    const releaseNotes = readFileSync("RELEASE_NOTES.md", "utf8");
+    const npmIgnore = readFileSync(".npmignore", "utf8");
+
+    deepStrictEqual(
+      [
+        "## 0.2.1",
+        "xai_status",
+        "xai_image_generate",
+        "xai_video_generate",
+      ].map((text) => releaseNotes.includes(text)),
+      [true, true, true, true],
+    );
+    ok(npmIgnore.includes("!RELEASE_NOTES.md"));
   });
 });

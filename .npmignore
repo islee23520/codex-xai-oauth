@@ -5,6 +5,7 @@
 !.codex-plugin/
 !.codex-plugin/**
 !.mcp.json
+!RELEASE_NOTES.md
 !dist/
 !dist/**/*.js
 !dist/**/*.d.ts

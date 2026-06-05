@@ -1,11 +1,20 @@
 ---
 name: xai-grok
-description: Use xAI/Grok OAuth or API-key MCP tools for text generation, web search, X search, image generation, TTS, video generation, or credential status from Codex.
+description: Use only for general codex-xai-oauth/xAI Grok plugin overview, setup orientation, or multi-tool requests when no dedicated xai_* skill is a better fit.
 ---
 
 # xAI Grok
 
-Use the bundled MCP tools when the user asks for xAI, Grok, Grok Imagine, xAI image generation, xAI web search, X search, TTS, video generation, or xAI credential status.
+Use this umbrella skill only for general plugin overview, setup orientation, or multi-tool xAI/Grok requests. For a specific tool request, prefer the dedicated skill:
+
+- `xai_status`
+- `xai_login_instructions`
+- `xai_generate_text`
+- `xai_web_search`
+- `xai_x_search`
+- `xai_image_generate`
+- `xai_tts`
+- `xai_video_generate`
 
 ## Tools
 
@@ -51,6 +60,34 @@ codex-xai-oauth status
 ## Image Generation
 
 Use `xai_image_generate` when the user asks to generate an image, Grok Imagine image, or xAI image. Defaults are `model: grok-imagine-image`, `response_format: url`, and `n: 1`.
+
+Preferred MCP call:
+
+```json
+{
+  "prompt": "tiny minimalist blue dot icon on white background",
+  "resolution": "2k",
+  "artifact_dir": ".codex-xai-artifacts"
+}
+```
+
+Direct CLI equivalent:
+
+```bash
+codex-xai-oauth image \
+  --prompt "tiny minimalist blue dot icon on white background" \
+  --resolution 2k \
+  --artifact-dir .codex-xai-artifacts
+```
+
+For base64 image payloads saved locally:
+
+```bash
+codex-xai-oauth image \
+  --prompt "a cinematic robot reading a book" \
+  --response-format b64_json \
+  --artifact-dir .codex-xai-artifacts
+```
 
 Supported image options:
 
