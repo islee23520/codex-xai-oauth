@@ -1,0 +1,66 @@
+{
+  "name": "codex-xai-oauth",
+  "version": "0.1.0",
+  "description": "Codex plugin exposing xAI/Grok OAuth and API-key tools through a local MCP server.",
+  "type": "module",
+  "main": "./dist/mcp/server.js",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/islee23520/codex-xai-oauth.git"
+  },
+  "homepage": "https://github.com/islee23520/codex-xai-oauth#readme",
+  "bugs": {
+    "url": "https://github.com/islee23520/codex-xai-oauth/issues"
+  },
+  "bin": {
+    "codex-xai-oauth": "./dist/cli.js"
+  },
+  "files": [
+    ".codex-plugin",
+    ".mcp.json",
+    "dist",
+    "skills",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "clean": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\"",
+    "setup": "npm run build && node dist/cli.js setup",
+    "doctor": "npm run build && node dist/cli.js doctor",
+    "test": "tsx --test test/*.test.ts",
+    "typecheck": "tsc --noEmit",
+    "build": "npm run clean && npm run build:types && npm run build:bundle",
+    "build:types": "tsc -p tsconfig.build.json --emitDeclarationOnly",
+    "build:bundle": "esbuild src/mcp/server.ts --bundle --platform=node --format=esm --target=node20 --outfile=dist/mcp/server.js --sourcemap && esbuild src/cli.ts --bundle --platform=node --format=esm --target=node20 --outfile=dist/cli.js --sourcemap",
+    "lint": "biome check .",
+    "lint:fix": "biome check --write .",
+    "format": "biome format --write .",
+    "prepare": "npm run build",
+    "prepack": "npm run build"
+  },
+  "keywords": [
+    "codex",
+    "mcp",
+    "xai",
+    "grok",
+    "oauth",
+    "image-generation"
+  ],
+  "author": {
+    "name": "ilseoblee"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.29.0",
+    "commander": "^15.0.0",
+    "ky": "^2.0.2",
+    "zod": "^4.4.3"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.4.16",
+    "@types/node": "^25.0.0",
+    "esbuild": "^0.27.0",
+    "tsx": "^4.21.0",
+    "typescript": "^5.9.3"
+  }
+}

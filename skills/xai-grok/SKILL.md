@@ -1,0 +1,49 @@
+---
+name: xai-grok
+description: Use xAI/Grok OAuth or API-key MCP tools for text generation, web search, X search, image generation, TTS, video generation, or credential status from Codex.
+---
+
+# xAI Grok
+
+Use the bundled MCP tools when the user asks for xAI, Grok, Grok Imagine, xAI image generation, xAI web search, X search, TTS, video generation, or xAI credential status.
+
+## Tools
+
+- `xai_status`: check whether OAuth or `XAI_API_KEY` credentials are available. Never expose token material.
+- `xai_login_instructions`: show local setup commands and the auth-file path.
+- `xai_generate_text`: generate text with Grok through xAI Responses.
+- `xai_web_search`: answer with xAI server-side web search.
+- `xai_x_search`: answer with xAI server-side X search. Do not pass both allowed and excluded handles.
+- `xai_image_generate`: generate images with xAI `/images/generations`.
+- `xai_tts`: generate speech audio.
+- `xai_video_generate`: generate video.
+
+## Credential Rules
+
+- Prefer existing OAuth credentials in `~/.config/codex-xai-oauth/auth.json`.
+- If package OAuth credentials are absent, use the Grok CLI OIDC session in `~/.grok/auth.json`.
+- `CODEX_XAI_OAUTH_AUTH_FILE` overrides the auth-file path.
+- `CODEX_XAI_OAUTH_GROK_AUTH_FILE` overrides the Grok CLI auth-file path.
+- `XAI_API_KEY` is the fallback credential.
+- `XAI_BASE_URL` can override the API base URL.
+- Do not print, quote, summarize, or store access tokens, refresh tokens, or API keys in chat.
+
+## Setup
+
+For OAuth device flow:
+
+```bash
+codex-xai-oauth login --device
+```
+
+For API-key fallback:
+
+```bash
+export XAI_API_KEY=xai-...
+```
+
+To check status:
+
+```bash
+codex-xai-oauth status
+```
