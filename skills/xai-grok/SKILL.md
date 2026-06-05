@@ -29,10 +29,10 @@ Use this umbrella skill only for general plugin overview, setup orientation, or 
 
 ## Credential Rules
 
-- Prefer existing OAuth credentials in `~/.config/codex-xai-oauth/auth.json`.
-- If package OAuth credentials are absent, use the Grok CLI OIDC session in `~/.grok/auth.json`.
-- `CODEX_XAI_OAUTH_AUTH_FILE` overrides the auth-file path.
-- `CODEX_XAI_OAUTH_GROK_AUTH_FILE` overrides the Grok CLI auth-file path.
+- Prefer the shared xAI OIDC auth store at `~/.grok/auth.json`. It is a shared auth file, not a requirement to use a specific Grok CLI build.
+- `CODEX_XAI_OAUTH_AUTH_FILE` overrides the auth-file path with a package-format OAuth file.
+- `CODEX_XAI_OAUTH_GROK_AUTH_FILE` overrides the shared xAI OIDC auth-file path.
+- Legacy package OAuth credentials at `~/.config/codex-xai-oauth/auth.json` are read only when the shared store is absent.
 - `XAI_API_KEY` is the fallback credential.
 - `XAI_BASE_URL` can override the API base URL.
 - Do not print, quote, summarize, or store access tokens, refresh tokens, or API keys in chat.

@@ -76,7 +76,7 @@ export async function resolveXaiCredentials(): Promise<XaiCredentials> {
     };
   }
   throw new Error(
-    "xAI credentials not found. Run `codex-xai-oauth login --device`, set XAI_API_KEY, or configure a Codex model provider with experimental_bearer_token.",
+    "xAI credentials not found. Run `codex-xai-oauth login` to write ~/.grok/auth.json, run `codex-xai-oauth login --device`, set XAI_API_KEY, or configure a Codex model provider with experimental_bearer_token.",
   );
 }
 

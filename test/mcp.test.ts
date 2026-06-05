@@ -41,6 +41,55 @@ describe("Codex xAI MCP server", () => {
     equal(server?.cwd, ".");
   });
 
+  test("Given login instructions When MCP tool runs Then shared Grok auth setup is explained", async () => {
+    const dir = useTempAuthFile();
+    delete process.env["CODEX_XAI_OAUTH_AUTH_FILE"];
+    process.env["CODEX_XAI_OAUTH_GROK_AUTH_FILE"] = join(
+      dir,
+      ".grok",
+      "auth.json",
+    );
+    const [clientTransport, serverTransport] =
+      InMemoryTransport.createLinkedPair();
+    const client = new Client({ name: "test-client", version: "0.0.0" });
+    const { server } = createXaiMcpServer();
+
+    try {
+      await Promise.all([
+        client.connect(clientTransport),
+        server.connect(serverTransport),
+      ]);
+      const result = await client.callTool({
+        name: "xai_login_instructions",
+        arguments: {},
+      });
+      const content = result.content;
+      if (!Array.isArray(content)) {
+        throw new Error("expected MCP content array");
+      }
+      const firstContent = record(content[0]);
+      const text = firstContent["text"];
+      if (typeof text !== "string") {
+        throw new Error("expected text content");
+      }
+      const parsed = record(JSON.parse(text));
+
+      equal(parsed["auth_file"], process.env["CODEX_XAI_OAUTH_GROK_AUTH_FILE"]);
+      equal(parsed["shared_auth_store"], "~/.grok/auth.json");
+      deepStrictEqual(parsed["credential_precedence"], [
+        "CODEX_XAI_OAUTH_AUTH_FILE",
+        "~/.grok/auth.json",
+        "~/.config/codex-xai-oauth/auth.json",
+        "XAI_API_KEY",
+        "Codex model provider experimental_bearer_token",
+      ]);
+    } finally {
+      await client.close();
+      await server.close();
+      cleanupEnv();
+    }
+  });
+
   test("Given image generation artifacts When MCP tool runs Then metadata includes local artifact paths", async () => {
     useTempAuthFile();
     process.env["XAI_API_KEY"] = "xai-secret";

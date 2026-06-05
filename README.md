@@ -59,6 +59,8 @@ codex-xai-oauth doctor
 
 ## Authentication
 
+The default OAuth store is the shared xAI OIDC file at `~/.grok/auth.json`. This project reads and writes that shared store by default; it does not require a specific Grok CLI build. `CODEX_XAI_OAUTH_AUTH_FILE` is available only when you intentionally want a separate package-specific auth file.
+
 Browser OAuth login:
 
 ```bash
@@ -95,22 +97,30 @@ Save generated image payloads to local artifacts:
 npx codex-xai-oauth image --prompt "minimal blue dot icon" --response-format b64_json --artifact-dir .codex-xai-artifacts
 ```
 
-OAuth credentials are stored at:
-
-```text
-~/.config/codex-xai-oauth/auth.json
-```
-
-If that file is absent and no custom auth file is configured, the tools also read the Grok CLI OIDC session from:
+OAuth credentials are stored by default as an xAI OIDC entry in:
 
 ```text
 ~/.grok/auth.json
 ```
 
+Legacy package-specific OAuth credentials are still read as a fallback from:
+
+```text
+~/.config/codex-xai-oauth/auth.json
+```
+
+Credential precedence:
+
+- `CODEX_XAI_OAUTH_AUTH_FILE`, when explicitly set.
+- `~/.grok/auth.json`.
+- `~/.config/codex-xai-oauth/auth.json` legacy fallback.
+- `XAI_API_KEY`.
+- Codex model provider `experimental_bearer_token`.
+
 Overrides:
 
-- `CODEX_XAI_OAUTH_AUTH_FILE`: custom OAuth auth JSON path.
-- `CODEX_XAI_OAUTH_GROK_AUTH_FILE`: custom Grok CLI auth JSON path, mainly for tests or nonstandard installs.
+- `CODEX_XAI_OAUTH_AUTH_FILE`: custom package-format OAuth auth JSON path.
+- `CODEX_XAI_OAUTH_GROK_AUTH_FILE`: custom shared xAI OIDC auth JSON path, mainly for tests or nonstandard installs.
 - `XAI_API_KEY`: API-key fallback.
 - `XAI_BASE_URL`: custom xAI-compatible base URL.
 

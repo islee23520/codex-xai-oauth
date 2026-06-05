@@ -123,7 +123,9 @@ program
 
 program
   .command("login")
-  .description("Start xAI OAuth login and save credentials for Codex tools")
+  .description(
+    "Start xAI OAuth login and save credentials to the shared ~/.grok auth store",
+  )
   .option("--device", "use device-code login for headless environments")
   .option("--no-browser", "print the URL without opening a browser")
   .action(

@@ -19,7 +19,7 @@ export function defaultAuthPath(): string {
 }
 
 export function authPath(): string {
-  return process.env["CODEX_XAI_OAUTH_AUTH_FILE"] || defaultAuthPath();
+  return process.env["CODEX_XAI_OAUTH_AUTH_FILE"] || grokAuthPath();
 }
 
 export function defaultGrokAuthPath(): string {
@@ -33,13 +33,19 @@ export function grokAuthPath(): string {
 export function readStoredAuth(
   path: string = authPath(),
 ): StoredAuth | undefined {
+  if (path === grokAuthPath()) {
+    return (
+      readGrokStoredAuth(path) ||
+      (!process.env["CODEX_XAI_OAUTH_AUTH_FILE"]
+        ? readPackageStoredAuth(defaultAuthPath())
+        : undefined)
+    );
+  }
+  return readPackageStoredAuth(path);
+}
+
+function readPackageStoredAuth(path: string): StoredAuth | undefined {
   if (!existsSync(path)) {
-    if (
-      path === defaultAuthPath() &&
-      !process.env["CODEX_XAI_OAUTH_AUTH_FILE"]
-    ) {
-      return readGrokStoredAuth();
-    }
     return undefined;
   }
   try {
@@ -67,6 +73,10 @@ export function readStoredAuth(
     }
     throw error;
   }
+}
+
+function grokEntryKey(): string {
+  return `${XAI_OAUTH_ISSUER}::${XAI_OAUTH_CLIENT_ID}`;
 }
 
 function parseGrokExpiry(value: string): number | undefined {
@@ -137,8 +147,41 @@ export function writeStoredAuth(
   auth: StoredAuth,
   path: string = authPath(),
 ): void {
+  if (path === grokAuthPath()) {
+    writeGrokStoredAuth(auth, path);
+    return;
+  }
   mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
   writeFileSync(path, JSON.stringify(auth, null, 2), { mode: 0o600 });
+}
+
+function readGrokAuthFile(path: string): Record<string, unknown> {
+  if (!existsSync(path)) {
+    return {};
+  }
+  try {
+    const data: unknown = JSON.parse(readFileSync(path, "utf8"));
+    return isRecord(data) ? data : {};
+  } catch (error) {
+    if (error instanceof Error) {
+      return {};
+    }
+    throw error;
+  }
+}
+
+function writeGrokStoredAuth(auth: StoredAuth, path: string): void {
+  const data = readGrokAuthFile(path);
+  data[grokEntryKey()] = {
+    auth_mode: "oidc",
+    expires_at: new Date(auth.expires).toISOString(),
+    key: auth.access,
+    oidc_client_id: XAI_OAUTH_CLIENT_ID,
+    oidc_issuer: XAI_OAUTH_ISSUER,
+    refresh_token: auth.refresh,
+  };
+  mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
+  writeFileSync(path, JSON.stringify(data, null, 2), { mode: 0o600 });
 }
 
 export function oauthExpiry(timestampSeconds?: number): number {

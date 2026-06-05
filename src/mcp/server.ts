@@ -2,9 +2,11 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
 import { PACKAGE_VERSION } from "../version.js";
+import { xaiBaseUrl } from "../xai/constants.js";
 import {
   authPath,
   credentialStatus,
+  defaultAuthPath,
   grokAuthPath,
   xaiImageGenerate,
   xaiImageGenerateWithArtifacts,
@@ -61,8 +63,22 @@ export function createXaiMcpServer(): {
       textJson({
         auth_file: authPath(),
         grok_auth_file: grokAuthPath(),
+        legacy_auth_file: defaultAuthPath(),
+        shared_auth_store: "~/.grok/auth.json",
+        base_url: xaiBaseUrl(),
+        browser_login: "codex-xai-oauth login",
         device_login: "codex-xai-oauth login --device",
+        status: "codex-xai-oauth status",
+        doctor: "codex-xai-oauth doctor",
         api_key: "Set XAI_API_KEY in the environment.",
+        credential_precedence: [
+          "CODEX_XAI_OAUTH_AUTH_FILE",
+          "~/.grok/auth.json",
+          "~/.config/codex-xai-oauth/auth.json",
+          "XAI_API_KEY",
+          "Codex model provider experimental_bearer_token",
+        ],
+        note: "Default OAuth login writes a shared xAI OIDC entry to ~/.grok/auth.json; this is a shared auth store, not a requirement to use a specific Grok CLI build.",
       }),
   );
 
