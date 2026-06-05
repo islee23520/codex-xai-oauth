@@ -1,0 +1,15 @@
+# Deny by default. package.json, README.md, and LICENSE are always included
+# by npm, and the rules below allow only runtime/plugin artifacts.
+*
+
+!.codex-plugin/
+!.codex-plugin/**
+!.mcp.json
+!dist/
+!dist/**/*.js
+!dist/**/*.d.ts
+!skills/
+!skills/**
+
+# Keep generated debug/source-map artifacts out of the publish tarball.
+dist/**/*.map

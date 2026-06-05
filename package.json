@@ -15,14 +15,6 @@
   "bin": {
     "codex-xai-oauth": "./dist/cli.js"
   },
-  "files": [
-    ".codex-plugin",
-    ".mcp.json",
-    "dist",
-    "skills",
-    "README.md",
-    "LICENSE"
-  ],
   "scripts": {
     "clean": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\"",
     "setup": "npm run build && node dist/cli.js setup",
