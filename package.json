@@ -1,6 +1,6 @@
 {
   "name": "codex-xai-oauth",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "Codex plugin exposing xAI/Grok OAuth and API-key tools through a local MCP server.",
   "type": "module",
   "main": "./dist/mcp/server.js",

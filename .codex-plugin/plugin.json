@@ -1,6 +1,6 @@
 {
   "name": "codex-xai-oauth",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "Use xAI/Grok OAuth or API-key credentials from Codex through local MCP tools.",
   "author": {
     "name": "ilseoblee"

@@ -1,5 +1,11 @@
 # Release Notes
 
+## 0.2.3
+
+- Added OpenAI-compatible `/v1/chat/completions` streaming support and OpenAI-style client/upstream error responses for the local proxy.
+- Updated `setup` so missing xAI credentials start the interactive OAuth login flow, while existing credentials skip auth.
+- Added a GitHub Actions publish workflow for release-triggered npm publishing with version checks and Trusted Publishing-compatible permissions.
+
 ## 0.2.2
 
 - Changed the default OAuth read/write path to the shared xAI OIDC store at `~/.grok/auth.json`.
