@@ -51,12 +51,36 @@ export function buildAuthorizeUrl(args: {
   return url.toString();
 }
 
-function endpointFrom(value: string | undefined, fallback: string): string {
+function allowInsecureDiscovery(): boolean {
+  return process.env["CODEX_XAI_OAUTH_ALLOW_INSECURE_DISCOVERY"] === "1";
+}
+
+function discoveryUrl(): string {
+  const value = process.env["CODEX_XAI_OAUTH_DISCOVERY_URL"];
+  if (!value) {
+    return XAI_OAUTH_DISCOVERY_URL;
+  }
+  return endpointFrom(value, XAI_OAUTH_DISCOVERY_URL, {
+    allowInsecure: allowInsecureDiscovery(),
+  });
+}
+
+function endpointFrom(
+  value: string | undefined,
+  fallback: string,
+  options: { readonly allowInsecure?: boolean } = {},
+): string {
   if (!value) {
     return fallback;
   }
   const parsed = new URL(value);
   const host = parsed.hostname.toLowerCase();
+  if (
+    options.allowInsecure === true &&
+    (host === "127.0.0.1" || host === "localhost")
+  ) {
+    return value;
+  }
   if (
     parsed.protocol !== "https:" ||
     (host !== "x.ai" && !host.endsWith(".x.ai"))
@@ -69,8 +93,9 @@ function endpointFrom(value: string | undefined, fallback: string): string {
 }
 
 export async function discoverXaiOAuth(): Promise<Discovery> {
+  const allowInsecure = allowInsecureDiscovery();
   const data = await ky
-    .get(XAI_OAUTH_DISCOVERY_URL, {
+    .get(discoveryUrl(), {
       headers: { Accept: "application/json", "User-Agent": USER_AGENT },
       timeout: 30_000,
     })
@@ -79,14 +104,17 @@ export async function discoverXaiOAuth(): Promise<Discovery> {
     authorization_endpoint: endpointFrom(
       stringField(data, "authorization_endpoint"),
       XAI_OAUTH_AUTHORIZE_URL,
+      { allowInsecure },
     ),
     device_authorization_endpoint: endpointFrom(
       stringField(data, "device_authorization_endpoint"),
       XAI_OAUTH_DEVICE_AUTHORIZATION_URL,
+      { allowInsecure },
     ),
     token_endpoint: endpointFrom(
       stringField(data, "token_endpoint"),
       XAI_OAUTH_TOKEN_URL,
+      { allowInsecure },
     ),
   };
 }

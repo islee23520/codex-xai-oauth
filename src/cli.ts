@@ -30,6 +30,38 @@ function parseImageCount(value: string): number {
   return parsed;
 }
 
+type LoginOptions = {
+  readonly browser?: boolean;
+  readonly device?: boolean;
+};
+
+async function completeOAuthLogin(options: LoginOptions): Promise<void> {
+  const flow = options.device ? await beginDeviceOAuth() : await beginOAuth();
+  console.log(`Open this xAI OAuth URL:\n${flow.url}\n`);
+  if (!options.device && options.browser !== false) {
+    openBrowser(flow.url);
+  }
+  console.log(
+    "instructions" in flow
+      ? flow.instructions
+      : "Complete the browser login and return to this terminal.",
+  );
+  const auth = await flow.complete();
+  console.log(`Saved xAI OAuth token to ${authPath()}`);
+  console.log(
+    `Access token expires at ${new Date(auth.expires).toISOString()}`,
+  );
+}
+
+function printCliError(error: unknown): void {
+  if (error instanceof Error) {
+    console.error(error.message);
+    process.exitCode = 1;
+    return;
+  }
+  throw error;
+}
+
 const program = new Command()
   .name("codex-xai-oauth")
   .description("xAI OAuth and MCP tool support for Codex")
@@ -41,18 +73,33 @@ program
     "Build/install this package into the local Codex plugin marketplace",
   )
   .option("--no-install", "only sync the local marketplace, do not install")
-  .action((options: { readonly install?: boolean }) => {
-    const result = setupCodexPlugin(
-      typeof options.install === "boolean" ? { install: options.install } : {},
-    );
-    console.log(`Marketplace: ${result.marketplaceName}`);
-    console.log(`Marketplace root: ${result.marketplaceRoot}`);
-    console.log(`Plugin root: ${result.pluginRoot}`);
-    console.log(
-      result.installed
-        ? "Codex plugin installed."
-        : "Codex plugin synced without install.",
-    );
+  .option("--device", "use device-code login for headless environments")
+  .option("--no-browser", "print the URL without opening a browser")
+  .action(async (options: LoginOptions & { readonly install?: boolean }) => {
+    try {
+      const result = setupCodexPlugin(
+        typeof options.install === "boolean"
+          ? { install: options.install }
+          : {},
+      );
+      console.log(`Marketplace: ${result.marketplaceName}`);
+      console.log(`Marketplace root: ${result.marketplaceRoot}`);
+      console.log(`Plugin root: ${result.pluginRoot}`);
+      console.log(
+        result.installed
+          ? "Codex plugin installed."
+          : "Codex plugin synced without install.",
+      );
+      const status = await credentialStatus();
+      if (status.success) {
+        console.log("xAI credentials already configured.");
+        return;
+      }
+      console.log("xAI credentials missing; starting login.");
+      await completeOAuthLogin(options);
+    } catch (error) {
+      printCliError(error);
+    }
   });
 
 program
@@ -128,39 +175,13 @@ program
   )
   .option("--device", "use device-code login for headless environments")
   .option("--no-browser", "print the URL without opening a browser")
-  .action(
-    async (options: {
-      readonly browser?: boolean;
-      readonly device?: boolean;
-    }) => {
-      try {
-        const flow = options.device
-          ? await beginDeviceOAuth()
-          : await beginOAuth();
-        console.log(`Open this xAI OAuth URL:\n${flow.url}\n`);
-        if (!options.device && options.browser !== false) {
-          openBrowser(flow.url);
-        }
-        console.log(
-          "instructions" in flow
-            ? flow.instructions
-            : "Complete the browser login and return to this terminal.",
-        );
-        const auth = await flow.complete();
-        console.log(`Saved xAI OAuth token to ${authPath()}`);
-        console.log(
-          `Access token expires at ${new Date(auth.expires).toISOString()}`,
-        );
-      } catch (error) {
-        if (error instanceof Error) {
-          console.error(error.message);
-          process.exitCode = 1;
-          return;
-        }
-        throw error;
-      }
-    },
-  );
+  .action(async (options: LoginOptions) => {
+    try {
+      await completeOAuthLogin(options);
+    } catch (error) {
+      printCliError(error);
+    }
+  });
 
 program
   .command("serve-openai")

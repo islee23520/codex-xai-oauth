@@ -25,6 +25,18 @@ function callbackHtml(title: string, body: string): string {
   return `<!doctype html><html><head><title>${title}</title></head><body><h1>${title}</h1><p>${body}</p></body></html>`;
 }
 
+function configuredRedirectPort(): number | undefined {
+  const value = process.env["CODEX_XAI_OAUTH_REDIRECT_PORT"];
+  if (!value) {
+    return undefined;
+  }
+  const port = Number(value);
+  if (!Number.isInteger(port) || port < 0 || port > 65_535) {
+    throw new Error("CODEX_XAI_OAUTH_REDIRECT_PORT must be a valid TCP port");
+  }
+  return port;
+}
+
 export async function startCallbackServer(
   options: { readonly port?: number } = {},
 ): Promise<{
@@ -111,9 +123,11 @@ export async function beginOAuth(
   readonly url: string;
 }> {
   const discovery = await discoverXaiOAuth();
-  const callback = await startCallbackServer({
-    ...(typeof options.port === "number" ? { port: options.port } : {}),
-  });
+  const configuredPort =
+    typeof options.port === "number" ? options.port : configuredRedirectPort();
+  const callback = await startCallbackServer(
+    typeof configuredPort === "number" ? { port: configuredPort } : {},
+  );
   const state = randomBytes(16).toString("base64url");
   const nonce = randomBytes(32).toString("base64url");
   const { challenge, verifier } = pkcePair();
