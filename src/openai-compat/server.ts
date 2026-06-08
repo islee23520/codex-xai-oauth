@@ -2,13 +2,31 @@ import { createServer, type IncomingMessage, type Server } from "node:http";
 import { type ZodIssue, z } from "zod";
 import { OPENAI_COMPAT_HOST, OPENAI_COMPAT_PORT } from "../xai/constants.js";
 import { isRecord } from "../xai/guards.js";
+import { XaiHttpError } from "../xai/http.js";
 import {
   xaiChatCompletions,
   xaiImageGenerate,
   xaiResponses,
 } from "../xai/index.js";
+import type { OpenAiChatCompletionRequest } from "../xai/types.js";
+import {
+  MalformedJsonError,
+  openAiErrorResponse,
+  upstreamErrorResponse,
+} from "./errors.js";
+import { sseResponse } from "./stream.js";
 
 const MODELS = ["grok-4.3", "grok-imagine-image"] as const;
+const CHAT_COMPLETION_REQUEST = z.object({
+  messages: z.array(
+    z.object({
+      content: z.unknown().optional(),
+      role: z.string(),
+    }),
+  ),
+  model: z.string().optional(),
+  stream: z.boolean().optional(),
+});
 const IMAGE_GENERATION_REQUEST = z.object({
   model: z.string().optional(),
   prompt: z.string(),
@@ -39,7 +57,14 @@ async function readJson(request: IncomingMessage): Promise<unknown> {
   if (chunks.length === 0) {
     return {};
   }
-  return JSON.parse(Buffer.concat(chunks).toString("utf8"));
+  try {
+    return JSON.parse(Buffer.concat(chunks).toString("utf8"));
+  } catch (error) {
+    if (error instanceof SyntaxError) {
+      throw new MalformedJsonError();
+    }
+    throw error;
+  }
 }
 
 function modelsResponse(): Response {
@@ -89,7 +114,23 @@ async function handleOpenAiRequest(
     });
   }
   if (path === "/v1/chat/completions" || path === "/chat/completions") {
-    return jsonResponse(200, await xaiChatCompletions(body));
+    const parsed = CHAT_COMPLETION_REQUEST.safeParse(body);
+    if (!parsed.success) {
+      return jsonResponse(400, {
+        error: { message: "messages must be an array" },
+      });
+    }
+    const request: OpenAiChatCompletionRequest = {
+      messages: parsed.data.messages,
+      ...(parsed.data.model !== undefined ? { model: parsed.data.model } : {}),
+      ...(parsed.data.stream !== undefined
+        ? { stream: parsed.data.stream }
+        : {}),
+    };
+    const completion = await xaiChatCompletions(request);
+    return parsed.data.stream
+      ? sseResponse(completion)
+      : jsonResponse(200, completion);
   }
   if (path === "/v1/responses" || path === "/responses") {
     const input = body["input"];
@@ -143,6 +184,21 @@ export async function startOpenAiCompatServer(
         response.writeHead(handled.status, Object.fromEntries(handled.headers));
         response.end(Buffer.from(await handled.arrayBuffer()));
       } catch (error) {
+        if (error instanceof MalformedJsonError) {
+          const handled = openAiErrorResponse(400, error.message);
+          response.writeHead(400, Object.fromEntries(handled.headers));
+          response.end(Buffer.from(await handled.arrayBuffer()));
+          return;
+        }
+        if (error instanceof XaiHttpError) {
+          const handled = upstreamErrorResponse(error);
+          response.writeHead(
+            handled.status,
+            Object.fromEntries(handled.headers),
+          );
+          response.end(Buffer.from(await handled.arrayBuffer()));
+          return;
+        }
         const message = error instanceof Error ? error.message : String(error);
         const handled = jsonResponse(500, { error: { message } });
         response.writeHead(500, Object.fromEntries(handled.headers));

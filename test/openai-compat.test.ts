@@ -7,6 +7,7 @@ import {
   cleanupEnv,
   getJson,
   postJson,
+  postText,
   record,
   useTempAuthFile,
 } from "./helpers.js";
@@ -43,6 +44,85 @@ describe("OpenAI-compatible proxy", () => {
       strictEqual(response.status, 200);
       strictEqual(upstreamAuthorization, "Bearer oauth-access");
       strictEqual(message["content"], "ok");
+    } finally {
+      await compat.close();
+    }
+  });
+
+  test("Given streaming chat completion request When proxied Then response is OpenAI SSE", async () => {
+    useTempAuthFile();
+    writeStoredAuth(authFixture());
+    let upstreamAuthorization = "";
+    globalThis.fetch = async (url) => {
+      if (url instanceof Request) {
+        upstreamAuthorization = url.headers.get("authorization") ?? "";
+      }
+      return new Response(JSON.stringify({ output_text: "stream ok" }), {
+        headers: { "content-type": "application/json" },
+      });
+    };
+    const compat = await startOpenAiCompatServer({ port: 0 });
+    try {
+      const response = await postText(
+        `${compat.baseUrl}/chat/completions`,
+        JSON.stringify({
+          model: "grok-4.3",
+          stream: true,
+          messages: [{ role: "user", content: "hello" }],
+        }),
+      );
+
+      strictEqual(response.status, 200);
+      strictEqual(response.headers["content-type"], "text/event-stream");
+      strictEqual(upstreamAuthorization, "Bearer oauth-access");
+      strictEqual(response.text.includes("chat.completion.chunk"), true);
+      strictEqual(response.text.includes("stream ok"), true);
+      strictEqual(response.text.endsWith("data: [DONE]\n\n"), true);
+    } finally {
+      await compat.close();
+    }
+  });
+
+  test("Given malformed JSON body When proxied Then request is rejected as client error", async () => {
+    const compat = await startOpenAiCompatServer({ port: 0 });
+    try {
+      const response = await postText(
+        `${compat.baseUrl}/chat/completions`,
+        "{bad json",
+      );
+      const json = record(JSON.parse(response.text));
+      const error = record(json["error"]);
+
+      strictEqual(response.status, 400);
+      strictEqual(error["message"], "Malformed JSON body");
+    } finally {
+      await compat.close();
+    }
+  });
+
+  test("Given upstream auth error When proxied Then status and message are preserved", async () => {
+    useTempAuthFile();
+    writeStoredAuth(authFixture());
+    globalThis.fetch = async () =>
+      new Response(JSON.stringify({ error: { message: "token expired" } }), {
+        status: 401,
+        headers: { "content-type": "application/json" },
+      });
+    const compat = await startOpenAiCompatServer({ port: 0 });
+    try {
+      const response = await postJson(`${compat.baseUrl}/chat/completions`, {
+        model: "grok-4.3",
+        messages: [{ role: "user", content: "hello" }],
+      });
+      const json = record(response.json);
+      const error = record(json["error"]);
+
+      strictEqual(response.status, 401);
+      strictEqual(error["message"], "token expired");
+      strictEqual(
+        JSON.stringify(response.json).includes("oauth-access"),
+        false,
+      );
     } finally {
       await compat.close();
     }

@@ -90,6 +90,47 @@ export async function postJson(
   });
 }
 
+export async function postText(
+  url: string,
+  body: string,
+): Promise<{
+  readonly headers: Record<string, string>;
+  readonly status: number;
+  readonly text: string;
+}> {
+  return new Promise((resolve, reject) => {
+    const req = request(
+      url,
+      {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "content-length": Buffer.byteLength(body),
+        },
+      },
+      (response) => {
+        const chunks: Buffer[] = [];
+        response.on("data", (chunk: Buffer) => chunks.push(chunk));
+        response.on("end", () => {
+          const headers: Record<string, string> = {};
+          for (const [key, value] of Object.entries(response.headers)) {
+            if (typeof value === "string") {
+              headers[key] = value;
+            }
+          }
+          resolve({
+            headers,
+            status: response.statusCode ?? 0,
+            text: Buffer.concat(chunks).toString("utf8"),
+          });
+        });
+      },
+    );
+    req.on("error", reject);
+    req.end(body);
+  });
+}
+
 export async function getJson(
   url: string,
 ): Promise<{ readonly json: unknown; readonly status: number }> {
