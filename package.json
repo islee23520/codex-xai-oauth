@@ -13,7 +13,7 @@
     "url": "https://github.com/islee23520/codex-xai-oauth/issues"
   },
   "bin": {
-    "codex-xai-oauth": "./dist/cli.js"
+    "codex-xai-oauth": "dist/cli.js"
   },
   "scripts": {
     "clean": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\"",
